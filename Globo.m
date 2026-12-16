@@ -54,22 +54,16 @@ int main(void) {
         tap = CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap,
                                kCGEventTapOptionListenOnly, CGEventMaskBit(kCGEventFlagsChanged),
                                flags, NULL);
-        dispatch_source_t timer = nil;
-        if (tap) {
-            CFRunLoopSourceRef source = CFMachPortCreateRunLoopSource(NULL, tap, 0);
-            CFRunLoopAddSource(CFRunLoopGetMain(), source, kCFRunLoopCommonModes);
-            CFRelease(source);
-        } else {
-            // If a modifier event tap is unavailable, check only the Fn key.
-            timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
-            dispatch_source_set_timer(timer, DISPATCH_TIME_NOW, 8*NSEC_PER_MSEC, NSEC_PER_MSEC);
-            dispatch_source_set_event_handler(timer, ^{
-                update(CGEventSourceKeyState(kCGEventSourceStateCombinedSessionState, kVK_Function));
-            });
-            dispatch_resume(timer);
+        if (!tap) {
+            fprintf(stderr, "Cannot listen for Fn. Check Input Monitoring and restart Globo.\n");
+            // A clean exit prevents launchd from retrying while permission is missing.
+            return 0;
         }
+        CFRunLoopSourceRef source = CFMachPortCreateRunLoopSource(NULL, tap, 0);
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, kCFRunLoopCommonModes);
+        CFRelease(source);
+        fprintf(stderr, "Fn event listener started.\n");
         [NSApp run];
-        if (timer) dispatch_source_cancel(timer);
     }
     return 0;
 }

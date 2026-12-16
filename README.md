@@ -28,7 +28,7 @@ Globo runs at login without a Dock icon. If the key seems stuck, check `./globo 
 
 ## Privacy and removal
 
-Globo listens only for modifier changes and filters for Fn. If macOS cannot create the listener, it checks the Fn key state every 8 ms. It never records typed text or sends data over the network. The installer builds locally and creates two items under your account.
+Globo listens only for modifier changes and filters for Fn. It never polls the keyboard. If macOS cannot create the listener, Globo exits. Check Input Monitoring and run `./globo restart` to try again. It never records typed text or sends data over the network. The installer builds locally and creates two items under your account.
 
 - `~/Library/Application Support/GloboDirecto/Globo`
 - `~/Library/LaunchAgents/local.globodirecto.plist`
@@ -63,6 +63,6 @@ Globo arranca al iniciar sesión y no aparece en el Dock. Si no cambia el idioma
 
 ### Privacidad y desinstalación
 
-Globo escucha cambios de teclas modificadoras y filtra los de Fn. Si macOS no permite crear ese detector, consulta el estado de Fn cada 8 ms. No registra lo que escribes ni envía datos por internet. El instalador compila el programa en tu Mac y crea los dos archivos indicados [arriba](#privacy-and-removal).
+Globo escucha cambios de teclas modificadoras y filtra los de Fn. No consulta el teclado periódicamente. Si macOS impide activar la escucha, Globo se cierra. Revisa el permiso de Monitoreo de entrada y ejecuta `./globo restart` para volver a intentarlo. No registra lo que escribes ni envía datos por internet. El instalador compila el programa en tu Mac y crea los dos archivos indicados [arriba](#privacy-and-removal).
 
 Para quitarlo, ejecuta `./globo uninstall` desde la carpeta descargada. Restaura la acción anterior de 🌐 en Teclado y elimina Globo de Monitoreo de entrada si aparece en la lista. Después puedes borrar la carpeta descargada.
