@@ -1,0 +1,48 @@
+#!/bin/zsh
+set -eu
+here=${0:A:h}
+dir="$HOME/Library/Application Support/GloboDirecto"
+label=local.globodirecto
+domain="gui/$(id -u)"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+
+case "${1:-}" in
+  install)
+    if [[ -e "$dir" || -e "$plist" ]] || launchctl print "$domain/$label" >/dev/null 2>&1; then
+      echo "Globo already exists. Check $dir before reinstalling." >&2
+      exit 1
+    fi
+    mkdir -p "$HOME/Library/LaunchAgents" "${dir:h}"
+    mkdir "$dir"
+    rollback() {
+      rm -f "$dir/Globo" "$dir/agent.plist" "$plist"
+      rmdir "$dir" || true
+    }
+    trap rollback EXIT
+    xcrun clang -O2 -Wall -fobjc-arc -framework Cocoa -framework Carbon "$here/Globo.m" -o "$dir/Globo"
+    agent="$dir/agent.plist"
+    plutil -create xml1 "$agent"
+    plutil -insert Label -string "$label" "$agent"
+    plutil -insert ProgramArguments -array "$agent"
+    plutil -insert ProgramArguments.0 -string "$dir/Globo" "$agent"
+    plutil -insert RunAtLoad -bool YES "$agent"
+    plutil -insert KeepAlive -dictionary "$agent"
+    plutil -insert KeepAlive.SuccessfulExit -bool NO "$agent"
+    mv "$agent" "$plist"
+    launchctl bootstrap "$domain" "$plist"
+    trap - EXIT
+    echo "Globo installed. Set the Globe key to Do Nothing in Keyboard settings."
+    echo "If prompted, allow Input Monitoring for Globo, then run ./globo restart."
+    ;;
+  restart) launchctl kickstart -k "$domain/$label" ;;
+  status) launchctl print "$domain/$label" ;;
+  uninstall)
+    if launchctl print "$domain/$label" >/dev/null 2>&1; then
+      launchctl bootout "$domain/$label"
+    fi
+    rm -f "$plist" "$dir/Globo"
+    rmdir "$dir" 2>/dev/null || true
+    echo "Restore your preferred Globe key action in Keyboard settings."
+    ;;
+  *) echo "Usage: ./globo install|restart|status|uninstall"; exit 2 ;;
+esac
